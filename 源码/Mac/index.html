@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>局域网代理共享</title><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC",sans-serif;background:#0e1118;color:#eaeff6;padding:24px;min-width:440px}
+.logo{font-size:22px;font-weight:700;color:#409cff}
+.sub{color:#8c96a8;font-size:12px;margin-top:6px}
+.card{background:#181d26;border-radius:14px;padding:18px;margin-top:22px}
+.status{font-size:17px;font-weight:700;color:#8c96a8}
+.ip{color:#8c96a8;font-size:12px;margin-top:8px}
+.addr{color:#38cd83;font-size:13px;font-weight:700;margin-top:8px}
+.hint{color:#646c80;font-size:10px;margin-top:6px}
+select,button{width:100%;padding:12px;border-radius:10px;border:none;font-size:14px;margin-top:14px}
+select{background:#141922;color:#fff;font-family:monospace}
+button{background:#3a8ceb;color:#fff;font-weight:700;cursor:pointer}
+button.on{background:#e04c4c}
+.tip{color:#646c80;font-size:11px;margin-top:18px;line-height:1.7}
+</style></head><body>
+<div class="logo">局域网代理共享</div>
+<div class="sub">一键把本机代理共享到局域网（iOS / 其他设备）</div>
+<div class="card">
+  <div class="status" id="st">○ 未共享</div>
+  <div class="ip" id="ip">本机局域网 IP：—</div>
+  <div class="addr" id="addr">点击下方按钮一键共享</div>
+  <div class="hint" id="hint"></div>
+</div>
+<select id="port"></select>
+<button id="btn">一键共享</button>
+<div class="tip">自动识别本机代理端口（ Surge / Clash / Shadowrocket / 其他 socks5 软件）<br>请先启动代理软件，再点一键共享。</div>
+<script>
+let running=false;
+async function refresh(){
+  const s=await (await fetch('/api/status')).json();
+  running=s.running;
+  document.getElementById('st').textContent=running?'● 共享中':'○ 未共享';
+  document.getElementById('st').style.color=running?'#38cd83':'#8c96a8';
+  document.getElementById('ip').textContent='本机局域网 IP：'+s.lanIP;
+  document.getElementById('addr').textContent=running?('其他设备填：'+s.lanIP+':'+s.lanPort):'点击下方按钮一键共享';
+  document.getElementById('hint').textContent=running?('本机代理端口 '+s.localPort+' → 局域网 '+s.lanPort):'';
+  const btn=document.getElementById('btn');
+  btn.textContent=running?'关闭共享':'一键共享';
+  btn.className=running?'on':'';
+  const sel=document.getElementById('port');
+  if(sel.options.length===0){
+    (s.detected.length?s.detected:[10808,1080,7890]).forEach(p=>{
+      const o=document.createElement('option');o.value=p;o.textContent='端口 '+p;sel.appendChild(o);
+    });
+  }
+}
+document.getElementById('btn').onclick=async()=>{
+  if(running){await fetch('/api/stop');}
+  else{const p=document.getElementById('port').value;await fetch('/api/start?port='+p);}
+  refresh();
+};
+setInterval(refresh,1500);refresh();
+</script></body></html>
